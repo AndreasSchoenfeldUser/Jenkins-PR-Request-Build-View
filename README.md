@@ -1,0 +1,144 @@
+# Job Queue View
+
+Jenkins-Plugin mit einem eigenen View-Typ, der die Pull-Request-Jobs einer Multibranch-Pipeline
+auflistet. Für jeden Pull-Request zeigt der View, ob sein Build in der Queue wartet, in welcher
+Stage er gerade steht oder woran er gescheitert ist. Eine kleine Stage-Grafik pro Zeile zeigt den
+bisherigen Verlauf des Builds.
+
+Der View ist für Teams gedacht, die viele Pull-Requests parallel bauen und auf einen Blick sehen
+wollen, welche Builds laufen, welche auf einen Agent oder eine gesperrte Ressource warten und
+welche fertig sind.
+
+## Funktionen
+
+- **Pull-Requests einer Multibranch-Pipeline:** In der Konfiguration wählt man eine
+  Multibranch-Pipeline. Der View zeigt alle ihre Jobs, deren Branch ein Pull-Request ist (GitHub,
+  Bitbucket, GitLab, Gitea und jede andere SCM-Quelle, die Change-Requests liefert). Normale
+  Branches und Tags erscheinen nicht. Neue Pull-Requests tauchen nach der nächsten
+  Branch-Indizierung automatisch auf, eine manuelle Job-Auswahl gibt es nicht.
+- **Geschlossene Pull-Requests:** Jobs geschlossener PRs, die Jenkins wegen der
+  Orphaned-Item-Strategie noch aufbewahrt, sind ausgeblendet. Per Checkbox lassen sie sich
+  einblenden.
+- **Sortierung nach Build-Start:** Die Jobs stehen in der Reihenfolge, in der ihr letzter Build
+  gestartet wurde, standardmäßig der neueste oben. Jobs ohne Build stehen immer am Ende.
+- **Pipeline-Status:** Eine eigene Spalte zeigt den Zustand des Builds und die betroffene Stage
+  (siehe unten).
+- **Mini-Pipeline:** Unter dem Status stehen alle bisher durchlaufenen Stages als farbige Punkte.
+- **Automatische Aktualisierung:** Die Tabelle lädt sich alle 10 Sekunden neu, ohne die Seite neu
+  zu laden. Das Intervall ist einstellbar, `0` schaltet die Aktualisierung ab.
+- **Umbenennen:** Wird die Multibranch-Pipeline umbenannt oder verschoben, passt das Plugin die
+  Konfiguration der Views an, auch in Ordnern.
+
+## Voraussetzungen
+
+- Jenkins 2.555.3 oder neuer
+- Pipeline-Jobs mit Multibranch (Plugin `workflow-multibranch`) und eine SCM-Quelle, die
+  Pull-Requests erkennt, z. B. GitHub Branch Source oder Bitbucket Branch Source
+
+Die benötigten Pipeline-Plugins (`workflow-api`, `workflow-job`, `workflow-support`,
+`workflow-step-api`, `workflow-multibranch`, `branch-api`, `scm-api`, `pipeline-stage-step`)
+sind als Abhängigkeiten eingetragen und werden mitinstalliert.
+
+## Installation
+
+1. Unter *Jenkins verwalten → Plugins → Erweiterte Einstellungen → Plugin hochladen* die Datei
+   `job-queue-view-<version>.hpi` auswählen. Fertige Releases liegen unter `release/<version>/`,
+   zusammen mit einer SHA-256-Prüfsumme.
+2. Jenkins neu starten, falls er danach fragt.
+
+Fehlende Abhängigkeiten lädt Jenkins aus dem Update-Center nach. Ist es nicht erreichbar, müssen
+sie vorher von Hand installiert werden.
+
+## Einrichtung
+
+1. Auf der Startseite (oder in einem Ordner) über das Plus neben den View-Tabs einen neuen View
+   anlegen und als Typ **Pull-Request-Queue-View** wählen.
+2. In der Konfiguration die **Multibranch-Pipeline** auswählen. Die Liste enthält alle
+   Multibranch-Pipelines, die der angemeldete Benutzer lesen darf.
+3. Optional einstellen:
+   - *Auch geschlossene Pull-Requests anzeigen, die noch aufbewahrt werden*
+   - *Spalten*: hinzufügen, entfernen und umsortieren wie bei einem normalen List View
+   - *Ältesten Build-Start zuerst* kehrt die Sortierung um
+   - *Aktualisierungsintervall in Sekunden* (Standard 10, `0` = aus)
+
+Ein neuer View hat diese Spalten: Status, Wetter, Name, Start des letzten Builds,
+Pipeline-Status, Dauer des letzten Builds und Build-Button.
+
+## Die Spalte „Pipeline-Status“
+
+Die Spalte zeigt ein Zustands-Badge, den Namen der Stage und, bei laufenden Builds, deren
+Laufzeit. Der Tooltip erklärt den Zustand in der eingestellten Sprache.
+
+| Badge | Bedeutung |
+|---|---|
+| `WAITING` | Der Job steht in der Build-Queue, ein `node`-Block wartet auf einen Executor oder ein `lock`-Step wartet auf eine gesperrte Ressource |
+| `RUNNING` | Die Stage läuft |
+| `PAUSED` | Die Stage wartet auf eine Eingabe (`input`-Step) |
+| `SUCCESS` | Der Build ist erfolgreich abgeschlossen |
+| `UNSTABLE` | Der Build ist instabil |
+| `FAILED` | Die Stage ist fehlgeschlagen |
+| `ABORTED` | Der Build wurde abgebrochen |
+| `SKIPPED` | Die Stage wurde übersprungen (Declarative `when`) |
+
+Welche Stage angezeigt wird, hängt vom Zustand des Builds ab:
+
+- **Wartend:** `WAITING`, auch wenn der Build schon läuft und nur ein `node`-Block auf einen
+  Agent wartet. Der Tooltip nennt die Wartezeit.
+- **Laufend:** die aktuelle, innerste Stage. Bei verschachtelten Stages also `run-build` statt
+  `Build`. Laufen Stages parallel, stehen alle untereinander.
+- **Abgeschlossen:** die fehlgeschlagene Stage, sonst die zuletzt ausgeführte.
+
+## Mini-Pipeline
+
+Unter dem Status zeichnet die Spalte den Verlauf des Builds, ähnlich wie das Plugin Pipeline Graph
+View, nur kleiner:
+
+- Jede bisher durchlaufene Stage ist ein farbiger Punkt mit ihrem Namen, die Punkte sind durch
+  Linien verbunden. Die Farbe entspricht dem Zustand der Stage.
+- Zweige eines `parallel`-Steps stehen übereinander.
+- Verschachtelte Stages (z. B. `Build` mit `prepare-build` und `run-build`) stehen nebeneinander,
+  darunter fasst eine farbige Klammer sie unter dem Namen der Eltern-Stage zusammen.
+- Der Tooltip eines Punktes zeigt Name, Zustand und Dauer.
+- Stages, die Declarative selbst anlegt (z. B. „Declarative: Post Actions“), erscheinen nur,
+  wenn sie fehlschlagen.
+
+## Spalten in anderen Views
+
+Die Spalten **Pipeline-Status (Queue / Stage)** und **Start des letzten Builds** lassen sich auch
+in normalen List Views hinzufügen (View konfigurieren → Spalte hinzufügen). Sie funktionieren dort
+mit jedem Pipeline-Job, nicht nur mit Pull-Requests.
+
+## Bauen aus dem Quellcode
+
+Benötigt wird ein LTS-JDK (17, 21 oder 25) und Maven 3.9.6 oder neuer.
+
+```bash
+mvn clean verify              # kompilieren, testen, .hpi bauen
+mvn -DskipTests package       # nur das .hpi bauen
+mvn spotless:apply            # Code formatieren
+```
+
+Das Plugin liegt danach unter `target/job-queue-view.hpi`. Für ein Release ohne `-SNAPSHOT`:
+
+```bash
+mvn clean verify -Dchangelist=
+```
+
+### Test-Jenkins
+
+```bash
+mvn -Pdev hpi:run
+```
+
+startet einen Jenkins unter <http://localhost:8080/jenkins/>. Ein Seed-Skript legt dort ein
+Mock-Repository mit dem Branch `master` und fünf Pull-Requests an, dazu die Multibranch-Pipeline
+`demo-multibranch` und den View „Job Queue“. Die Builds haben die Stages „Build“ und „Test“ mit je
+zwei Sub-Stages. Weil der Built-In-Node nur zwei Executors hat und `run-test` eine gesperrte
+Ressource belegt, sieht man dort alle Zustände von `WAITING` bis `SUCCESS`.
+
+Das Profil `dev` packt den Mock-SCM in den Plugin-Classpath. Ein Release darf deshalb nie mit
+`-Pdev` gebaut werden.
+
+## Lizenz
+
+MIT
