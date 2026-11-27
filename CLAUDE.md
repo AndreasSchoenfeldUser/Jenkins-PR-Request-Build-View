@@ -60,7 +60,7 @@ mvn clean verify -Dchangelist=     # Plugin-Version = <revision> aus dem POM
 ```
 
 Das `.hpi` kommt mit SHA-256-Prüfsumme nach `release/<version>/`. Danach `<revision>` im POM auf die
-nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026).
+nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026), `1.1.0` (27.11.2026, Branch-Auswahl).
 
 ### Test-Jenkins (`mvn -Pdev hpi:run`)
 

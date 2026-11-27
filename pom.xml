@@ -26,7 +26,7 @@
   </licenses>
 
   <properties>
-    <revision>1.0.1</revision>
+    <revision>1.1.1</revision>
     <changelist>-SNAPSHOT</changelist>
     <!-- Baseline: https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
     <jenkins.baseline>2.555</jenkins.baseline>
