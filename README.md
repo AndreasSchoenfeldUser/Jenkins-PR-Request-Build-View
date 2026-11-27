@@ -5,6 +5,8 @@ auflistet. Für jeden Pull-Request zeigt der View, ob sein Build in der Queue wa
 Stage er gerade steht oder woran er gescheitert ist. Eine kleine Stage-Grafik pro Zeile zeigt den
 bisherigen Verlauf des Builds.
 
+![Pull-Request-Queue-View mit wartenden, laufenden und fertigen Builds](docs/images/job-queue-view.png)
+
 Der View ist für Teams gedacht, die viele Pull-Requests parallel bauen und auf einen Blick sehen
 wollen, welche Builds laufen, welche auf einen Agent oder eine gesperrte Ressource warten und
 welche fertig sind.
@@ -61,6 +63,8 @@ sie vorher von Hand installiert werden.
    - *Ältesten Build-Start zuerst* kehrt die Sortierung um
    - *Aktualisierungsintervall in Sekunden* (Standard 10, `0` = aus)
 
+<img src="docs/images/configure.png" alt="Konfiguration des Views" width="600">
+
 Ein neuer View hat diese Spalten: Status, Wetter, Name, Start des letzten Builds,
 Pipeline-Status, Dauer des letzten Builds und Build-Button.
 
@@ -91,7 +95,8 @@ Welche Stage angezeigt wird, hängt vom Zustand des Builds ab:
 ## Mini-Pipeline
 
 Unter dem Status zeichnet die Spalte den Verlauf des Builds, ähnlich wie das Plugin Pipeline Graph
-View, nur kleiner:
+View, nur kleiner. Im Bild oben steht CR-4 in `prepare-test`; die beiden Sub-Stages von „Build“
+sind grün, die Klammer „Test“ ist blau, weil die Stage noch läuft.
 
 - Jede bisher durchlaufene Stage ist ein farbiger Punkt mit ihrem Namen, die Punkte sind durch
   Linien verbunden. Die Farbe entspricht dem Zustand der Stage.
