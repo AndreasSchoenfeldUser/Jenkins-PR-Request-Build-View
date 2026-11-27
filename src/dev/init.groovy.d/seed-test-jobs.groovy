@@ -7,7 +7,9 @@
  * scm-api: repository "demo-app" with branch "master" and five pull requests (jobs CR-1 .. CR-5).
  * Every Jenkinsfile has the stages "Build" (prepare-build, run-build) and "Test" (prepare-test,
  * run-test); each sub-stage sleeps a random 10 to 20 seconds, "run-test" runs exclusively (lock).
- * The view "Job Queue" is configured to mirror the pull request jobs of that project.
+ * The stage "Deploy" runs on master only (Declarative "when"), the pull requests show it as SKIPPED.
+ * The view "Job Queue" is configured to mirror the pull request jobs of that project plus the
+ * branch master (branch pattern "master"; set again on every start if the field is empty).
  *
  * The mock SCM keeps its data in memory only. On every start the repository is recreated and the
  * project re-indexed, which builds all branches and pull requests once.
@@ -40,6 +42,7 @@ try {
 // Stages "Build" (prepare-build, run-build) and "Test" (prepare-test, run-test).
 // Every sub-stage sleeps a random 10 to 20 seconds. "run-test" holds the lock "run-test",
 // so only one build at a time runs it; the others show WAITING in that stage.
+// "Deploy" runs on master only; the pull requests skip it (SKIPPED in the mini pipeline).
 def jenkinsfile = '''\
 def randomSleep(String stageName) {
     int seconds = 10 + new Random().nextInt(11)   // 10..20
@@ -79,6 +82,14 @@ pipeline {
                         randomSleep('run-test')
                     }
                 }
+            }
+        }
+        stage('Deploy') {
+            when {
+                branch 'master'
+            }
+            steps {
+                randomSleep('Deploy')
             }
         }
     }
@@ -124,8 +135,13 @@ if (view == null) {
     view = new JobQueueView(VIEW)
     jenkins.addView(view)
 }
-if (view instanceof JobQueueView && view.multibranchProject == null) {
-    view.multibranchProject = PROJECT
+if (view instanceof JobQueueView && (view.multibranchProject == null || view.branchIncludes == null)) {
+    if (view.multibranchProject == null) {
+        view.multibranchProject = PROJECT
+    }
+    if (view.branchIncludes == null) {
+        view.branchIncludes = 'master'
+    }
     jenkins.save()
-    println "[seed] view \"${VIEW}\" shows the pull requests of ${PROJECT}"
+    println "[seed] view \"${VIEW}\" shows the pull requests of ${view.multibranchProject} and the branches \"${view.branchIncludes}\""
 }

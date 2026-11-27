@@ -1,7 +1,7 @@
 # Job Queue View
 
 Jenkins-Plugin mit einem eigenen View-Typ, der die Pull-Request-Jobs einer Multibranch-Pipeline
-auflistet. Für jeden Pull-Request zeigt der View, ob sein Build in der Queue wartet, in welcher
+auflistet, auf Wunsch zusammen mit ausgewählten Branches wie `master`. Für jeden Job zeigt der View, ob sein Build in der Queue wartet, in welcher
 Stage er gerade steht oder woran er gescheitert ist. Eine kleine Stage-Grafik pro Zeile zeigt den
 bisherigen Verlauf des Builds.
 
@@ -15,10 +15,13 @@ welche fertig sind.
 
 - **Pull-Requests einer Multibranch-Pipeline:** In der Konfiguration wählt man eine
   Multibranch-Pipeline. Der View zeigt alle ihre Jobs, deren Branch ein Pull-Request ist (GitHub,
-  Bitbucket, GitLab, Gitea und jede andere SCM-Quelle, die Change-Requests liefert). Normale
-  Branches und Tags erscheinen nicht. Neue Pull-Requests tauchen nach der nächsten
-  Branch-Indizierung automatisch auf, eine manuelle Job-Auswahl gibt es nicht.
-- **Geschlossene Pull-Requests:** Jobs geschlossener PRs, die Jenkins wegen der
+  Bitbucket, GitLab, Gitea und jede andere SCM-Quelle, die Change-Requests liefert). Neue
+  Pull-Requests tauchen nach der nächsten Branch-Indizierung automatisch auf, eine manuelle
+  Job-Auswahl gibt es nicht.
+- **Ausgewählte Branches:** Über Wildcard-Muster kommen auch normale Branches in den View, z. B.
+  `master` oder `main release/*`. Ohne Muster zeigt der View nur Pull-Requests. Tags erscheinen
+  nie.
+- **Geschlossene Pull-Requests und gelöschte Branches:** Jobs, die Jenkins wegen der
   Orphaned-Item-Strategie noch aufbewahrt, sind ausgeblendet. Per Checkbox lassen sie sich
   einblenden.
 - **Sortierung nach Build-Start:** Die Jobs stehen in der Reihenfolge, in der ihr letzter Build
@@ -58,7 +61,10 @@ sie vorher von Hand installiert werden.
 2. In der Konfiguration die **Multibranch-Pipeline** auswählen. Die Liste enthält alle
    Multibranch-Pipelines, die der angemeldete Benutzer lesen darf.
 3. Optional einstellen:
-   - *Auch geschlossene Pull-Requests anzeigen, die noch aufbewahrt werden*
+   - *Auch diese Branches anzeigen*: Branch-Namen durch Leerzeichen getrennt, `*` steht für
+     beliebige Zeichen (auch `/`), Groß- und Kleinschreibung zählt. Beispiele: `master`,
+     `main release/*`, `*` für alle Branches. Leer = nur Pull-Requests.
+   - *Auch geschlossene Pull-Requests und gelöschte Branches anzeigen, die noch aufbewahrt werden*
    - *Spalten*: hinzufügen, entfernen und umsortieren wie bei einem normalen List View
    - *Ältesten Build-Start zuerst* kehrt die Sortierung um
    - *Aktualisierungsintervall in Sekunden* (Standard 10, `0` = aus)
@@ -137,8 +143,10 @@ mvn -Pdev hpi:run
 
 startet einen Jenkins unter <http://localhost:8080/jenkins/>. Ein Seed-Skript legt dort ein
 Mock-Repository mit dem Branch `master` und fünf Pull-Requests an, dazu die Multibranch-Pipeline
-`demo-multibranch` und den View „Job Queue“. Die Builds haben die Stages „Build“ und „Test“ mit je
-zwei Sub-Stages. Weil der Built-In-Node nur zwei Executors hat und `run-test` eine gesperrte
+`demo-multibranch` und den View „Job Queue“, der neben den Pull-Requests auch den Branch `master`
+zeigt. Die Builds haben die Stages „Build“ und „Test“ mit je zwei Sub-Stages, dazu die Stage
+„Deploy“, die nur auf `master` läuft; in der Mini-Pipeline der Pull-Requests erscheint sie als
+übersprungen. Weil der Built-In-Node nur zwei Executors hat und `run-test` eine gesperrte
 Ressource belegt, sieht man dort alle Zustände von `WAITING` bis `SUCCESS`.
 
 Das Profil `dev` packt den Mock-SCM in den Plugin-Classpath. Ein Release darf deshalb nie mit

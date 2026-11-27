@@ -35,12 +35,12 @@ import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.StaplerRequest2;
 
 /**
- * A view showing the pull request jobs of one configured multibranch project, sorted by the start
- * time of their last build (newest first by default).
+ * A view showing the pull request jobs of one configured multibranch project, optionally together
+ * with selected branch jobs, sorted by the start time of their last build (newest first by default).
  *
  * <p>The jobs are not selected by hand: {@link #getItems()} always mirrors the pull request
- * children of {@link #getMultibranchProject()}, so new pull requests appear and merged ones
- * disappear automatically. Columns are inherited from {@link ListView}; new views start with
+ * children of {@link #getMultibranchProject()} and the branches matching {@link
+ * #getBranchIncludes()}, so new pull requests appear and merged ones disappear automatically. Columns are inherited from {@link ListView}; new views start with
  * {@link LastBuildStartColumn} and {@link PipelineStatusColumn}, which shows {@code WAITING} for
  * queued jobs and the current stage with its state.
  */
@@ -54,7 +54,17 @@ public class JobQueueView extends ListView {
     @CheckForNull
     private String multibranchProject;
 
-    /** {@code false} (Java and XStream default): jobs of closed pull requests kept by the orphan strategy are hidden. */
+    /**
+     * Space separated wildcard patterns of the branches shown besides the pull requests, e.g. {@code
+     * master release/*}. {@code null} (Java and XStream default): no branches.
+     */
+    @CheckForNull
+    private String branchIncludes;
+
+    /**
+     * {@code false} (Java and XStream default): jobs of closed pull requests and deleted branches kept
+     * by the orphan strategy are hidden.
+     */
     private boolean showClosedPullRequests;
 
     /** {@code false} (Java and XStream default) means newest first. */
@@ -88,12 +98,17 @@ public class JobQueueView extends ListView {
 
     // ---------------------------------------------------------------- data model
 
-    /** The pull request jobs of the configured multibranch project, empty if none is configured. */
+    /**
+     * The pull request jobs and the matching branch jobs of the configured multibranch project, empty
+     * if none is configured.
+     */
     @NonNull
     @Override
     public List<TopLevelItem> getItems() {
         MultiBranchProject<?, ?> project = getMultibranchProjectItem();
-        return project == null ? new ArrayList<>() : PullRequestJobs.of(project, showClosedPullRequests);
+        return project == null
+                ? new ArrayList<>()
+                : MultibranchJobs.of(project, MultibranchJobs.branchPattern(branchIncludes), showClosedPullRequests);
     }
 
     @Override
@@ -104,7 +119,7 @@ public class JobQueueView extends ListView {
     /** The configured multibranch project, {@code null} if not set, missing or not readable. */
     @CheckForNull
     public MultiBranchProject<?, ?> getMultibranchProjectItem() {
-        return PullRequestJobs.find(multibranchProject);
+        return MultibranchJobs.find(multibranchProject);
     }
 
     /** Item group the job names are shown relative to: the multibranch project, so names read "PR-1". */
@@ -124,7 +139,9 @@ public class JobQueueView extends ListView {
         if (project == null) {
             return Messages.JobQueueView_multibranchNotFound(multibranchProject);
         }
-        return Messages.JobQueueView_noPullRequests(project.getFullDisplayName());
+        return branchIncludes == null
+                ? Messages.JobQueueView_noPullRequests(project.getFullDisplayName())
+                : Messages.JobQueueView_noPullRequestsOrBranches(project.getFullDisplayName(), branchIncludes);
     }
 
     /** The items of this view, ordered by the start time of their last build. */
@@ -171,6 +188,17 @@ public class JobQueueView extends ListView {
         this.multibranchProject = Util.fixEmptyAndTrim(multibranchProject);
     }
 
+    @CheckForNull
+    public String getBranchIncludes() {
+        return branchIncludes;
+    }
+
+    @DataBoundSetter
+    public void setBranchIncludes(@CheckForNull String branchIncludes) {
+        String trimmed = Util.fixEmptyAndTrim(branchIncludes);
+        this.branchIncludes = trimmed == null ? null : String.join(" ", trimmed.split("\\s+"));
+    }
+
     public boolean isShowClosedPullRequests() {
         return showClosedPullRequests;
     }
@@ -205,6 +233,7 @@ public class JobQueueView extends ListView {
         super.submit(req);
         JSONObject json = req.getSubmittedForm();
         setMultibranchProject(json.optString("multibranchProject", null));
+        setBranchIncludes(json.optString("branchIncludes", null));
         setShowClosedPullRequests(json.optBoolean("showClosedPullRequests", false));
         setOldestFirst(json.optBoolean("oldestFirst", false));
         setRefreshSeconds(json.optInt("refreshSeconds", DEFAULT_REFRESH_SECONDS));
@@ -239,7 +268,7 @@ public class JobQueueView extends ListView {
             if (name == null) {
                 return FormValidation.warning(Messages.JobQueueView_noMultibranchConfigured());
             }
-            return PullRequestJobs.find(name) == null
+            return MultibranchJobs.find(name) == null
                     ? FormValidation.error(Messages.JobQueueView_multibranchNotFound(name))
                     : FormValidation.ok();
         }

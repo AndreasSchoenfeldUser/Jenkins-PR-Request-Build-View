@@ -18,6 +18,7 @@ import jenkins.scm.api.mixin.ChangeRequestCheckoutStrategy;
 import jenkins.scm.impl.mock.MockSCMController;
 import jenkins.scm.impl.mock.MockSCMDiscoverBranches;
 import jenkins.scm.impl.mock.MockSCMDiscoverChangeRequests;
+import jenkins.scm.impl.mock.MockSCMDiscoverTags;
 import jenkins.scm.impl.mock.MockSCMSource;
 import org.htmlunit.html.HtmlPage;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
@@ -96,6 +97,50 @@ class MultibranchViewTest {
     }
 
     @Test
+    void branchesMatchingThePatternAreShown() throws Exception {
+        scm.openChangeRequest("repo", "master");
+        scm.cloneBranch("repo", "master", "release/1.0");
+        scm.cloneBranch("repo", "master", "feature-x");
+        scm.createTag("repo", "master", "v1");
+        WorkflowMultiBranchProject mp = multibranch("mp");
+        assertNotNull(mp.getItem("v1"), "tag job exists");
+        JobQueueView view = view("prs", "mp");
+        assertEquals(List.of("CR-1"), sortedNames(view.getItems()), "default: pull requests only");
+
+        view.setBranchIncludes(" master   release/* ");
+        assertEquals("master release/*", view.getBranchIncludes());
+        assertEquals(List.of("CR-1", "master", "release%2F1.0"), sortedNames(view.getItems()));
+        assertTrue(view.contains((TopLevelItem) mp.getItem("master")));
+
+        view.setBranchIncludes("*");
+        assertEquals(
+                List.of("CR-1", "feature-x", "master", "release%2F1.0"),
+                sortedNames(view.getItems()),
+                "all branches, but never tags");
+
+        view.setBranchIncludes("");
+        assertEquals(null, view.getBranchIncludes());
+        assertEquals(List.of("CR-1"), sortedNames(view.getItems()));
+    }
+
+    @Test
+    void deletedBranchesAreHiddenUnlessConfigured() throws Exception {
+        scm.cloneBranch("repo", "master", "feature-x");
+        WorkflowMultiBranchProject mp = multibranch("mp");
+        mp.setOrphanedItemStrategy(new DefaultOrphanedItemStrategy(false, "", "")); // keep dead jobs
+        JobQueueView view = view("prs", "mp");
+        view.setBranchIncludes("*");
+
+        scm.deleteBranch("repo", "feature-x");
+        index(mp);
+        assertNotNull(mp.getItem("feature-x"), "job of the deleted branch is kept");
+
+        assertEquals(List.of("master"), sortedNames(view.getItems()));
+        view.setShowClosedPullRequests(true);
+        assertEquals(List.of("feature-x", "master"), sortedNames(view.getItems()));
+    }
+
+    @Test
     void sortedByStartOfLastBuild() throws Exception {
         scm.openChangeRequest("repo", "master");
         scm.openChangeRequest("repo", "master");
@@ -136,6 +181,10 @@ class MultibranchViewTest {
         view.setMultibranchProject("mp");
         assertTrue(view.getItems().isEmpty(), "only the master branch, no pull requests");
         assertEquals(Messages.JobQueueView_noPullRequests("mp"), view.getEmptyMessage());
+
+        view.setBranchIncludes("release/*");
+        assertTrue(view.getItems().isEmpty());
+        assertEquals(Messages.JobQueueView_noPullRequestsOrBranches("mp", "release/*"), view.getEmptyMessage());
     }
 
     @Test
@@ -174,9 +223,24 @@ class MultibranchViewTest {
     }
 
     @Test
+    void pageShowsSelectedBranch() throws Exception {
+        scm.openChangeRequest("repo", "master");
+        WorkflowMultiBranchProject mp = multibranch("mp");
+        JobQueueView view = view("prs", "mp");
+        view.setBranchIncludes("master");
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.goTo(view.getUrl()).asNormalizedText();
+            assertTrue(text.contains("CR-1") && text.contains("master"), text);
+            assertNotNull(mp.getItem("master"));
+        }
+    }
+
+    @Test
     void configRoundtrip() throws Exception {
         multibranch("mp");
         JobQueueView view = view("cfg", "mp");
+        view.setBranchIncludes("master release/*");
         view.setShowClosedPullRequests(true);
         view.setOldestFirst(true);
         view.setRefreshSeconds(5);
@@ -185,6 +249,7 @@ class MultibranchViewTest {
 
         JobQueueView reloaded = (JobQueueView) j.jenkins.getView("cfg");
         assertEquals("mp", reloaded.getMultibranchProject());
+        assertEquals("master release/*", reloaded.getBranchIncludes());
         assertTrue(reloaded.isShowClosedPullRequests());
         assertTrue(reloaded.isOldestFirst());
         assertEquals(5, reloaded.getRefreshSeconds());
@@ -199,6 +264,7 @@ class MultibranchViewTest {
                 scm,
                 "repo",
                 new MockSCMDiscoverBranches(),
+                new MockSCMDiscoverTags(),
                 new MockSCMDiscoverChangeRequests(ChangeRequestCheckoutStrategy.HEAD)));
         source.setStrategy(new DefaultBranchPropertyStrategy(null));
         mp.getSourcesList().add(source);

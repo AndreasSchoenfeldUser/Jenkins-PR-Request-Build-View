@@ -9,8 +9,10 @@ Jenkins-Plugin **Job Queue View** (`artifactId: job-queue-view`).
 Das Plugin stellt einen eigenen View-Typ bereit („Pull-Request-Queue-View“, Klasse `JobQueueView`,
 abgeleitet von `ListView`). In der View-Konfiguration wählt man eine Multibranch-Pipeline; der View
 ist ein Abbild ihrer Pull-Request-Jobs (Branch-Head ist ein `ChangeRequestSCMHead`, also PRs von
-GitHub, Bitbucket, GitLab, Gitea usw.). Normale Branches und Tags erscheinen nicht. Jobs geschlossener
-PRs, die die Orphaned-Item-Strategie noch aufbewahrt (`Branch.Dead`), sind standardmäßig ausgeblendet.
+GitHub, Bitbucket, GitLab, Gitea usw.). Normale Branches erscheinen nur, wenn ihr Name zu den
+Wildcard-Mustern im Feld `branchIncludes` passt (z. B. `master release/*`, leer = keine Branches);
+Tags erscheinen nie. Jobs geschlossener PRs bzw. gelöschter Branches, die die Orphaned-Item-Strategie
+noch aufbewahrt (`Branch.Dead`), sind standardmäßig ausgeblendet.
 Eine manuelle Job-Auswahl gibt es nicht; von `ListView` werden nur die Spalten übernommen.
 
 Die Jobs werden nach dem Startzeitpunkt ihres letzten Builds sortiert, standardmäßig neuester zuerst.
@@ -80,7 +82,9 @@ nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026).
   (Jobs `master`, `CR-1` … `CR-5`) und richtet den View „Job Queue“ darauf ein. Jedes Jenkinsfile
   hat die Stages „Build“ (Sub-Stages `prepare-build`, `run-build`) und „Test“ (`prepare-test`,
   `run-test`); jede Sub-Stage `sleep` 10–20 s zufällig. `run-test` hält den Lock `run-test`, läuft
-  also immer nur in einem Build; die anderen zeigen dort `WAITING`.
+  also immer nur in einem Build; die anderen zeigen dort `WAITING`. Die Stage „Deploy“ läuft nur auf
+  `master` (`when { branch 'master' }`), in den PRs ist sie `SKIPPED`. Der View zeigt zusätzlich den
+  Branch `master` (Muster `master`; das Skript setzt es bei jedem Start, wenn das Feld leer ist).
 - Der Mock-SCM hält seine Daten nur im Speicher. Das Skript legt das Repository bei jedem Start neu
   an und stößt eine Branch-Indizierung an; dadurch bauen alle Branches und PRs einmal.
 - Der Built-In-Node hat 2 Executors. Bauen alle PRs gleichzeitig, zeigen die wartenden `WAITING`.
@@ -93,7 +97,7 @@ nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026).
 pom.xml                                     Parent-POM, BOM, Pipeline-Abhängigkeiten
 src/main/java/io/jenkins/plugins/jobqueueview/
   JobQueueView.java                         View-Typ (extends ListView), getItems() = PR-Jobs, Sortierung
-  PullRequestJobs.java                      findet die Pull-Request-Jobs einer Multibranch-Pipeline
+  MultibranchJobs.java                      findet PR-Jobs und passende Branch-Jobs, Wildcard-Muster
   MultibranchRenameListener.java            zieht die Konfiguration nach, wenn die Pipeline umbenannt wird
   PipelineStatusColumn.java                 Spalte WAITING / Stage + Zustand
   LastBuildStartColumn.java                 Spalte Start des letzten Builds (Sortierschlüssel)
@@ -176,7 +180,9 @@ Declarative, `input`, Mock-SCM), bleiben im Scope `test`.
 ## Fachliche Hinweise zu Multibranch
 
 - PR-Erkennung über `BranchProjectFactory.getBranch(job).getHead() instanceof ChangeRequestSCMHead`,
-  nicht über den Jobnamen (`PR-12` bei GitHub, `CR-1` beim Mock-SCM).
+  nicht über den Jobnamen (`PR-12` bei GitHub, `CR-1` beim Mock-SCM). Tags: `TagSCMHead`.
+- Branch-Muster werden gegen `SCMHead.getName()` geprüft (`release/1.0`), nicht gegen den Jobnamen
+  (URL-kodiert `release%2F1.0`). `*` passt auf beliebige Zeichen inkl. `/`, sonst wörtlich.
 - `ListView.submit` liest Job-Checkboxen, Regex und Filter aus dem Formular. Unser Formular enthält
   sie nicht, deshalb werden sie beim Speichern geleert; nur `columns` wird übernommen.
 - Die Multibranch-Pipeline wird per Full Name gespeichert. `MultibranchRenameListener` passt Views
@@ -187,12 +193,13 @@ Declarative, `input`, Mock-SCM), bleiben im Scope `test`.
 
 XStream ruft keine Konstruktoren und Feld-Initialisierer auf. Felder so wählen, dass der
 Java-Default den gewünschten Default ergibt (`oldestFirst=false` = neuester zuerst,
-`showClosedPullRequests=false`, `refreshSeconds=null` = 10 Sekunden).
+`showClosedPullRequests=false`, `branchIncludes=null` = keine Branches, `refreshSeconds=null` = 10 Sekunden).
 
 ## Tests
 
+- `MultibranchJobsTest`: Wildcard-Muster der Branch-Auswahl (ohne Jenkins).
 - `JobStatusTest`: Status-Spalte mit einfachen Pipeline-Jobs. `MultibranchViewTest`: View mit
-  `WorkflowMultiBranchProject` und `MockSCMController` (`openChangeRequest`, `closeChangeRequest`);
+  `WorkflowMultiBranchProject` und `MockSCMController` (`openChangeRequest`, `closeChangeRequest`, `cloneBranch`, `createTag`);
   dauert wegen echter Indizierung rund 2 Minuten. `StageGraphTest`: Mini-Pipeline (verschachtelt,
   parallel, laufend, abgebrochen, fehlgeschlagen) und Rendering per HtmlUnit.
 
