@@ -1,0 +1,5 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Adds a view that mirrors the pull request jobs of a multibranch pipeline, sorted by the start time
+  of their last build. Queued jobs show WAITING, pipeline jobs show their current stage and its state.
+</div>

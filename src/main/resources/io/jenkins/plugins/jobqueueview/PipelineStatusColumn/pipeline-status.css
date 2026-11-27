@@ -1,0 +1,196 @@
+.jqv-status__items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+.jqv-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.jqv-stage__name {
+  font-weight: 600;
+}
+.jqv-stage--last .jqv-stage__name {
+  font-weight: normal;
+}
+.jqv-stage__time,
+.jqv-muted {
+  color: var(--text-color-secondary, #6d6b6b);
+  font-size: 0.8rem;
+}
+.jqv-badge {
+  --jqv-badge-color: var(--text-color-secondary, #6d6b6b);
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  color: var(--jqv-badge-color);
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, var(--jqv-badge-color) 12%, transparent);
+}
+.jqv-badge--waiting {
+  --jqv-badge-color: var(--purple, #8b5cf6);
+}
+.jqv-badge--running {
+  --jqv-badge-color: var(--accent-color, #0b6aa2);
+}
+.jqv-badge--paused,
+.jqv-badge--unstable {
+  --jqv-badge-color: var(--warning-color, #d97706);
+}
+.jqv-badge--success {
+  --jqv-badge-color: var(--success-color, #138347);
+}
+.jqv-badge--failed {
+  --jqv-badge-color: var(--error-color, #d10019);
+}
+.jqv-badge--aborted,
+.jqv-badge--skipped,
+.jqv-badge--not-built {
+  --jqv-badge-color: var(--text-color-secondary, #6d6b6b);
+}
+.jqv-badge--running,
+.jqv-badge--waiting {
+  animation: jqv-pulse 2s ease-in-out infinite;
+}
+@keyframes jqv-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jqv-badge--running,
+  .jqv-badge--waiting {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- mini pipeline graph */
+
+.jqv-graph-wrap {
+  margin-top: 0.35rem;
+  max-width: 48rem;
+  overflow-x: auto;
+}
+.jqv-graph {
+  --jqv-line-color: var(--text-color-secondary, #6d6b6b);
+  display: flex;
+  align-items: flex-start;
+}
+.jqv-graph__column,
+.jqv-graph__lane {
+  display: flex;
+  align-items: flex-start;
+}
+.jqv-graph__column {
+  flex-direction: column;
+  gap: 0.3rem;
+}
+/* parallel branches: stacked lanes between two brackets */
+.jqv-graph__column--parallel {
+  padding: 0 0.3rem;
+  border-left: 2px solid color-mix(in srgb, var(--jqv-line-color) 45%, transparent);
+  border-right: 2px solid color-mix(in srgb, var(--jqv-line-color) 45%, transparent);
+  border-radius: 0.45rem;
+}
+.jqv-graph__line {
+  flex: none;
+  width: 0.75rem;
+  height: 2px;
+  /* vertically centred on the 10px dots */
+  margin-top: 4px;
+  background: color-mix(in srgb, var(--jqv-line-color) 45%, transparent);
+}
+.jqv-graph__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.jqv-graph__dot {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--jqv-c);
+  background: var(--jqv-c);
+}
+.jqv-graph__name,
+.jqv-graph__group-name {
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--text-color-secondary, #6d6b6b);
+}
+/* a stage with nested stages: its children, underlined by a bracket in the colour of its state */
+.jqv-graph__group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.jqv-graph__group-name {
+  max-width: none;
+  margin-top: 0.15rem;
+  padding-top: 0.05rem;
+  border-top: 2px solid var(--jqv-c);
+  text-align: center;
+}
+
+/* state colours (same palette as the badges) */
+.jqv-graph--success {
+  --jqv-c: var(--success-color, #138347);
+}
+.jqv-graph--failed {
+  --jqv-c: var(--error-color, #d10019);
+}
+.jqv-graph--unstable,
+.jqv-graph--paused {
+  --jqv-c: var(--warning-color, #d97706);
+}
+.jqv-graph--running {
+  --jqv-c: var(--accent-color, #0b6aa2);
+}
+.jqv-graph--waiting {
+  --jqv-c: var(--purple, #8b5cf6);
+}
+.jqv-graph--aborted,
+.jqv-graph--skipped,
+.jqv-graph--not-built {
+  --jqv-c: var(--text-color-secondary, #6d6b6b);
+}
+/* not (yet) executed or waiting: hollow dot */
+.jqv-graph--skipped > .jqv-graph__dot,
+.jqv-graph--not-built > .jqv-graph__dot,
+.jqv-graph--waiting > .jqv-graph__dot,
+.jqv-graph--paused > .jqv-graph__dot {
+  background: transparent;
+}
+.jqv-graph--skipped > .jqv-graph__dot {
+  border-style: dashed;
+}
+.jqv-graph--running > .jqv-graph__name,
+.jqv-graph--waiting > .jqv-graph__name,
+.jqv-graph--paused > .jqv-graph__name {
+  color: var(--text-color, inherit);
+  font-weight: 600;
+}
+.jqv-graph--running > .jqv-graph__dot,
+.jqv-graph--waiting > .jqv-graph__dot {
+  animation: jqv-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jqv-graph--running > .jqv-graph__dot,
+  .jqv-graph--waiting > .jqv-graph__dot {
+    animation: none;
+  }
+}

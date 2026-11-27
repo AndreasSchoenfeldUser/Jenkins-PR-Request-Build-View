@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.jenkins-ci.plugins</groupId>
+    <artifactId>plugin</artifactId>
+    <version>6.2250.va_d01d559a_209</version>
+    <relativePath />
+  </parent>
+
+  <groupId>io.jenkins.plugins</groupId>
+  <artifactId>job-queue-view</artifactId>
+  <version>${revision}${changelist}</version>
+  <packaging>hpi</packaging>
+
+  <name>Job Queue View</name>
+  <description>A view that mirrors the pull request jobs of a multibranch pipeline, sorted by the start time of their last build, showing WAITING for queued jobs or the current stage with its state.</description>
+  <url>https://github.com/jenkinsci/${project.artifactId}-plugin</url>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit/</url>
+    </license>
+  </licenses>
+
+  <properties>
+    <revision>1.0.1</revision>
+    <changelist>-SNAPSHOT</changelist>
+    <!-- Baseline: https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
+    <jenkins.baseline>2.555</jenkins.baseline>
+    <jenkins.version>${jenkins.baseline}.3</jenkins.version>
+    <spotless.check.skip>false</spotless.check.skip>
+    <hpi.compatibleSinceVersion>1.0.0</hpi.compatibleSinceVersion>
+    <!-- "Pipeline" aggregator, not managed by the BOM. Only used for tests and mvn hpi:run. -->
+    <workflow-aggregator.version>608.v67378e9d3db_1</workflow-aggregator.version>
+    <!-- not in the BOM either; newer versions need a newer Jenkins core than 2.555.x -->
+    <pipeline-graph-view.version>1053.v9df19e6ceed2</pipeline-graph-view.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>io.jenkins.tools.bom</groupId>
+        <artifactId>bom-${jenkins.baseline}.x</artifactId>
+        <version>7401.vf0f166b_7fd69</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>branch-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>pipeline-stage-step</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>scm-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-job</artifactId>
+    </dependency>
+    <!--
+      Not used by the code directly, but required for the plugin to be useful:
+      the view mirrors the pull request jobs of a Multibranch Pipeline and shows their stages.
+      Declared here so that Jenkins installs them together with this plugin.
+    -->
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-multibranch</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-step-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-support</artifactId>
+    </dependency>
+    <!-- Test Jenkins: stage graph of the pipeline builds ("Pipeline Graph View", successor of Stage View) -->
+    <dependency>
+      <groupId>io.jenkins.plugins</groupId>
+      <artifactId>pipeline-graph-view</artifactId>
+      <version>${pipeline-graph-view.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- lock step: the demo pipelines run the stage "run-test" exclusively -->
+    <dependency>
+      <groupId>org.6wind.jenkins</groupId>
+      <artifactId>lockable-resources</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>pipeline-input-step</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- In-memory SCM with pull requests ("change requests") for tests and the demo in mvn -Pdev hpi:run -->
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>scm-api</artifactId>
+      <classifier>tests</classifier>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Test Jenkins (mvn hpi:run) and JenkinsRule tests: full "Pipeline" plugin suite incl. Declarative -->
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-aggregator</artifactId>
+      <version>${workflow-aggregator.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-basic-steps</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-cps</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkins-ci.plugins.workflow</groupId>
+      <artifactId>workflow-durable-task-step</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jenkinsci.plugins</groupId>
+      <artifactId>pipeline-model-definition</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <repositories>
+    <repository>
+      <id>repo.jenkins-ci.org</id>
+      <url>https://repo.jenkins-ci.org/public/</url>
+    </repository>
+  </repositories>
+  <pluginRepositories>
+    <pluginRepository>
+      <id>repo.jenkins-ci.org</id>
+      <url>https://repo.jenkins-ci.org/public/</url>
+    </pluginRepository>
+  </pluginRepositories>
+
+  <build>
+    <plugins>
+      <!-- Copies the seed script for the local test Jenkins (mvn hpi:run) into work/init.groovy.d -->
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-dev-init-scripts</id>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <phase>initialize</phase>
+            <configuration>
+              <outputDirectory>${project.basedir}/work/init.groovy.d</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/src/dev/init.groovy.d</directory>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      mvn -Pdev hpi:run
+      Puts the mock SCM of scm-api on the plugin classpath of the test Jenkins, so the seed script can
+      create a multibranch pipeline with pull requests. Never build a release with this profile:
+      the mock SCM would be bundled into the .hpi.
+    -->
+    <profile>
+      <id>dev</id>
+      <dependencies>
+        <dependency>
+          <groupId>org.jenkins-ci.plugins</groupId>
+          <artifactId>scm-api</artifactId>
+          <classifier>tests</classifier>
+          <scope>compile</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jenkins-ci.tools</groupId>
+            <artifactId>maven-hpi-plugin</artifactId>
+            <configuration>
+              <systemProperties>
+                <!-- JEP-200: allow XStream to persist the mock SCM classes (they live in a test jar) -->
+                <hudson.remoting.ClassFilter>jenkins.scm.impl.mock.MockSCMSource,jenkins.scm.impl.mock.MockSCMNavigator,jenkins.scm.impl.mock.MockSCMDiscoverBranches,jenkins.scm.impl.mock.MockSCMDiscoverChangeRequests,jenkins.scm.impl.mock.MockSCMDiscoverTags,jenkins.scm.impl.mock.MockSCM,jenkins.scm.impl.mock.MockSCMHead,jenkins.scm.impl.mock.MockChangeRequestSCMHead,jenkins.scm.impl.mock.MockTagSCMHead,jenkins.scm.impl.mock.MockSCMRevision,jenkins.scm.impl.mock.MockChangeRequestSCMRevision,jenkins.scm.impl.mock.MockSCM$MockSCMRevisionState,jenkins.scm.impl.mock.MockSCMLink,jenkins.scm.impl.mock.MockAvatarMetadataAction,jenkins.scm.impl.mock.MockSCMRepositoryBrowser,jenkins.scm.impl.mock.MockSCMController$LogEntry,jenkins.scm.impl.mock.MockSCMChangeLogEntry,jenkins.scm.impl.mock.MockSCMChangeLogSet</hudson.remoting.ClassFilter>
+              </systemProperties>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

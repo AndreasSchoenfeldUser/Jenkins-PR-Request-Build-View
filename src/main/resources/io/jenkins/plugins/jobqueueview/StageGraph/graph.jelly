@@ -1,0 +1,41 @@
+<?jelly escape-by-default='true'?>
+<!--
+  Mini pipeline graph, it = StageGraph: one dot per stage, connected by lines. Parallel branches are
+  stacked; a stage with nested stages shows them with its name underneath and includes this page
+  again for them. Styles: PipelineStatusColumn/pipeline-status.css
+-->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+  <div class="jqv-graph">
+    <j:forEach var="column" items="${it.columns}" indexVar="columnIndex">
+      <j:if test="${columnIndex > 0}">
+        <span class="jqv-graph__line"/>
+      </j:if>
+      <div class="jqv-graph__column${column.parallel ? ' jqv-graph__column--parallel' : ''}">
+        <j:forEach var="lane" items="${column.lanes}">
+          <div class="jqv-graph__lane">
+            <j:forEach var="stage" items="${lane.stages}" indexVar="stageIndex">
+              <j:if test="${stageIndex > 0}">
+                <span class="jqv-graph__line"/>
+              </j:if>
+              <j:choose>
+                <j:when test="${stage.group}">
+                  <div class="jqv-graph__group jqv-graph--${stage.state.cssModifier}" data-stage="${stage.name}">
+                    <st:include it="${stage.children}" page="graph.jelly"/>
+                    <span class="jqv-graph__group-name" tooltip="${stage.tooltip}">${stage.name}</span>
+                  </div>
+                </j:when>
+                <j:otherwise>
+                  <div class="jqv-graph__stage jqv-graph--${stage.state.cssModifier}" data-stage="${stage.name}"
+                       tooltip="${stage.tooltip}" aria-label="${stage.tooltip}">
+                    <span class="jqv-graph__dot"/>
+                    <span class="jqv-graph__name">${stage.name}</span>
+                  </div>
+                </j:otherwise>
+              </j:choose>
+            </j:forEach>
+          </div>
+        </j:forEach>
+      </div>
+    </j:forEach>
+  </div>
+</j:jelly>

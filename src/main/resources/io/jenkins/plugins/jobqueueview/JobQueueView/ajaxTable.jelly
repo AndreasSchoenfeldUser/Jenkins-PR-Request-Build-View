@@ -1,0 +1,7 @@
+<?jelly escape-by-default='true'?>
+<!-- HTML fragment for the auto-refresh script (URL: view/<name>/ajaxTable). -->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <l:ajax>
+    <st:include page="table.jelly"/>
+  </l:ajax>
+</j:jelly>

@@ -1,0 +1,30 @@
+<?jelly escape-by-default='true'?>
+<!--
+  Content of the view page: view tabs plus the job table.
+  The table lives in table.jelly so the auto-refresh can re-render it via ajaxTable.
+-->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <st:adjunct includes="io.jenkins.plugins.jobqueueview.JobQueueView.job-queue-view"/>
+  <l:userExperimentalFlag var="newDashboardPage" flagClassName="jenkins.model.experimentalflags.NewDashboardPageUserExperimentalFlag"/>
+  <div class="dashboard">
+    <j:if test="${!newDashboardPage}">
+      <div id="projectstatus-tabBar">
+        <j:set var="views" value="${it.owner.views}"/>
+        <j:set var="currentView" value="${it}"/>
+        <j:choose>
+          <j:when test="${it.isMyViewsProperty()}">
+            <st:include it="${it.owner.viewsTabBar}" page="viewTabs"/>
+          </j:when>
+          <j:otherwise>
+            <st:include it="${it.owner.userViewsTabBar}" page="viewTabs"/>
+          </j:otherwise>
+        </j:choose>
+      </div>
+    </j:if>
+    <div id="job-queue-view"
+         data-refresh-url="${rootURL}/${it.url}ajaxTable"
+         data-refresh-seconds="${it.refreshSeconds}">
+      <st:include page="table.jelly"/>
+    </div>
+  </div>
+</j:jelly>

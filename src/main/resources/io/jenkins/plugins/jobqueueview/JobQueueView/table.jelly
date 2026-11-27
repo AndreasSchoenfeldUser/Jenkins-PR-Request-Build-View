@@ -1,0 +1,40 @@
+<?jelly escape-by-default='true'?>
+<!--
+  Job table in the order of JobQueueView.getSortedItems(). Deliberately not "sortable":
+  the client-side sorting of Jenkins would re-sort by job name.
+  Columns are the configured ListViewColumns; they expect the variables job, jobBaseUrl,
+  indenter and itemGroup like in core's projectViewRow.
+-->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson">
+  <j:set var="jobs" value="${it.sortedItems}"/>
+  <j:choose>
+    <j:when test="${jobs.isEmpty()}">
+      <p class="jqv-empty">${it.emptyMessage}</p>
+    </j:when>
+    <j:otherwise>
+      <t:setIconSize/>
+      <j:set var="columnExtensions" value="${it.columns}"/>
+      <j:set var="indenter" value="${it.indenter}"/>
+      <j:set var="itemGroup" value="${it.displayItemGroup}"/>
+      <table id="projectstatus" class="jenkins-table ${iconSize == '16x16' ? 'jenkins-table--small' : iconSize == '24x24' ? 'jenkins-table--medium' : ''} jqv-table">
+        <thead>
+          <tr>
+            <j:forEach var="col" items="${columnExtensions}">
+              <st:include page="columnHeader.jelly" it="${col}"/>
+            </j:forEach>
+          </tr>
+        </thead>
+        <tbody>
+          <j:forEach var="job" items="${jobs}">
+            <j:set var="jobBaseUrl" value="${rootURL}/${job.parent.url}"/>
+            <tr id="job_${job.name}" class="${job.disabled ? 'disabledJob' : null} job-status-${job.iconColor.iconName}">
+              <j:forEach var="col" items="${columnExtensions}">
+                <st:include page="column.jelly" it="${col}"/>
+              </j:forEach>
+            </tr>
+          </j:forEach>
+        </tbody>
+      </table>
+    </j:otherwise>
+  </j:choose>
+</j:jelly>

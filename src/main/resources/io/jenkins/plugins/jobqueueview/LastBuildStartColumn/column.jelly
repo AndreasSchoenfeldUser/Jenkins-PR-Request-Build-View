@@ -1,0 +1,17 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:i="jelly:fmt">
+  <j:set var="lastBuild" value="${it.getLastBuild(job)}"/>
+  <td data="${lastBuild == null ? 0 : lastBuild.startTimeInMillis}">
+    <j:choose>
+      <j:when test="${lastBuild != null}">
+        <i:formatDate var="startedAt" value="${it.getStartDate(lastBuild)}" type="both" dateStyle="medium" timeStyle="medium"/>
+        <span tooltip="${startedAt}">${%ago(it.getStartedAgo(lastBuild))}</span>
+        <span class="jqv-muted"> · </span>
+        <a href="${jobBaseUrl}${job.shortUrl}${lastBuild.number}/" class="jenkins-table__link model-link inside">${lastBuild.displayName}</a>
+      </j:when>
+      <j:otherwise>
+        ${%none}
+      </j:otherwise>
+    </j:choose>
+  </td>
+</j:jelly>

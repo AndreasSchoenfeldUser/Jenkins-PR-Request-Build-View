@@ -1,0 +1,38 @@
+<?jelly escape-by-default='true'?>
+<!--
+  WAITING if the job (or a node block of its running build) is in the build queue,
+  then the current stage(s) of a running pipeline, or the failed / last stage of a completed one.
+  Below: mini pipeline graph of the stages executed so far.
+-->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+  <st:adjunct includes="io.jenkins.plugins.jobqueueview.PipelineStatusColumn.pipeline-status"/>
+  <j:set var="status" value="${it.getStatus(job)}"/>
+  <td class="jqv-status">
+    <j:if test="${status != null}">
+      <div class="jqv-status__items">
+        <j:if test="${status.waiting}">
+          <span class="jqv-badge jqv-badge--waiting" tooltip="${status.waitingReason}">WAITING</span>
+        </j:if>
+        <j:forEach var="stage" items="${status.stages}">
+          <span class="jqv-stage ${status.building ? 'jqv-stage--current' : 'jqv-stage--last'}">
+            <j:if test="${stage.name != null}">
+              <span class="jqv-stage__name">${stage.name}</span>
+            </j:if>
+            <span class="jqv-badge jqv-badge--${stage.state.cssModifier}" tooltip="${stage.state.description}">${stage.state.label}</span>
+            <j:if test="${!empty(stage.durationString)}">
+              <span class="jqv-stage__time">${stage.durationString}</span>
+            </j:if>
+          </span>
+        </j:forEach>
+        <j:if test="${!status.waiting and !status.hasBuilds}">
+          <span class="jqv-muted">${%noBuilds}</span>
+        </j:if>
+      </div>
+      <j:if test="${!status.graph.isEmpty()}">
+        <div class="jqv-graph-wrap">
+          <st:include it="${status.graph}" page="graph.jelly"/>
+        </div>
+      </j:if>
+    </j:if>
+  </td>
+</j:jelly>
