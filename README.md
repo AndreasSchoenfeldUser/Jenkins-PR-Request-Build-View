@@ -170,6 +170,42 @@ zeigt. Die Builds haben die Stages „Build“ und „Test“ mit je zwei Sub-St
 Das Profil `dev` packt den Mock-SCM in den Plugin-Classpath. Ein Release darf deshalb nie mit
 `-Pdev` gebaut werden.
 
+## Release Notes
+
+Die fertigen Plugin-Dateien liegen unter `release/<version>/`, jeweils mit SHA-256-Prüfsumme.
+
+### 1.2.0 (03.12.2026)
+
+- Neue Spalte **Aktuelle Builds (Startzeit)**: zeigt alle Builds eines Jobs, die gerade laufen,
+  mit Startzeit, Laufzeit und Link auf den Build. Laufen mehrere Builds desselben Jobs
+  gleichzeitig, stehen sie untereinander (höchstens fünf, der Rest als „+ n weitere“). Neue Views
+  haben die Spalte automatisch, in bestehenden Views und normalen List Views lässt sie sich über
+  *Spalte hinzufügen* ergänzen.
+- Spalte **Pipeline-Status**: Das Zustands-Badge steht jetzt vor dem Stage-Namen
+  (`WAITING run-test` statt `run-test WAITING`).
+- Jeder Zustand erscheint in der Zelle nur noch einmal. Wartet ein Build in der Queue und zugleich
+  eine Stage, etwa weil ein `node`-Block innerhalb der Stage auf einen Agent wartet, steht
+  `WAITING` nicht mehr doppelt da. Der Tooltip nennt den Grund aus der Queue. Parallele Stages im
+  selben Zustand teilen sich ein Badge.
+- Test-Jenkins: Die Demo-Pipeline nimmt den Lock `run-test` innerhalb der `steps`.
+
+### 1.1.0 (27.11.2026)
+
+- Neben den Pull-Requests kann der View auch normale Branches zeigen. Im neuen Feld *Auch diese
+  Branches anzeigen* stehen Branch-Namen mit Wildcards, z. B. `master` oder `main release/*`.
+  Leer bedeutet wie bisher: nur Pull-Requests. Tags erscheinen nie.
+- Die Checkbox für geschlossene Pull-Requests blendet auch gelöschte Branches ein, die Jenkins
+  noch aufbewahrt.
+- Test-Jenkins: Der View zeigt zusätzlich `master`, die Stage „Deploy“ läuft nur dort.
+
+### 1.0.0 (22.11.2026)
+
+- Erstes Release: View-Typ *Pull-Request-Queue-View* mit den Pull-Request-Jobs einer
+  Multibranch-Pipeline, sortiert nach dem Start des letzten Builds.
+- Spalte *Pipeline-Status* mit Queue-Status, aktueller bzw. letzter Stage und Mini-Pipeline.
+- Spalte *Start des letzten Builds*, automatische Aktualisierung der Tabelle, Anpassung der
+  Konfiguration beim Umbenennen der Multibranch-Pipeline.
+
 ## Lizenz
 
 MIT

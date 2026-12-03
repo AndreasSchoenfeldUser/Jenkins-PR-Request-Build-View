@@ -62,6 +62,10 @@ mvn spotless:apply            # Code formatieren (läuft sonst als Check im Buil
 
 Das fertige Plugin liegt unter `target/job-queue-view.hpi`.
 
+Hängen die Tests minutenlang beim Stoppen von Jenkins (`InetAddress.getLocalHost()` im Thread-Dump),
+wartet Java auf die IPv6-Auflösung des Rechnernamens. Dann vor dem Build
+`export JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` setzen; das betrifft nur die Test-JVMs.
+
 ### Release
 
 Kein Git-Repository, kein Deploy. Ein Release ist ein Build ohne `-SNAPSHOT` und ohne `-Pdev`:
@@ -71,7 +75,9 @@ mvn clean verify -Dchangelist=     # Plugin-Version = <revision> aus dem POM
 ```
 
 Das `.hpi` kommt mit SHA-256-Prüfsumme nach `release/<version>/`. Danach `<revision>` im POM auf die
-nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026), `1.1.0` (27.11.2026, Branch-Auswahl).
+nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026), `1.1.0` (27.11.2026, Branch-Auswahl), `1.2.0` (03.12.2026,
+Spalte „Aktuelle Builds“, Badge vor der Stage, `WAITING` nur einmal). Release Notes stehen in der
+README (Abschnitt „Release Notes“), dort bei jedem Release einen Eintrag ergänzen.
 
 ### Test-Jenkins (`mvn -Pdev hpi:run`)
 
