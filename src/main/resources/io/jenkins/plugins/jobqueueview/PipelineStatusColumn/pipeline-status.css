@@ -33,6 +33,9 @@
   gap: 0.15rem;
 }
 .jqv-builds__item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
   white-space: nowrap;
 }
 .jqv-builds__start {

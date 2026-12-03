@@ -5,7 +5,7 @@ auflistet, auf Wunsch zusammen mit ausgewählten Branches wie `master`. Für jed
 Stage er gerade steht oder woran er gescheitert ist. Eine kleine Stage-Grafik pro Zeile zeigt den
 bisherigen Verlauf des Builds.
 
-![Pull-Request-Queue-View mit wartenden, laufenden und fertigen Builds](docs/images/job-queue-view.png)
+![Pull-Request-Queue-View mit wartenden, laufenden und fertigen Builds, dazu der Branch master](docs/images/job-queue-view.png)
 
 Der View ist für Teams gedacht, die viele Pull-Requests parallel bauen und auf einen Blick sehen
 wollen, welche Builds laufen, welche auf einen Agent oder eine gesperrte Ressource warten und
@@ -99,28 +99,31 @@ nennt dann den Grund aus der Queue.
 
 | Badge | Bedeutung |
 |---|---|
-| `WAITING` | Der Job steht in der Build-Queue, ein `node`-Block wartet auf einen Executor oder ein `lock`-Step wartet auf eine gesperrte Ressource |
-| `RUNNING` | Die Stage läuft |
-| `PAUSED` | Die Stage wartet auf eine Eingabe (`input`-Step) |
-| `SUCCESS` | Der Build ist erfolgreich abgeschlossen |
-| `UNSTABLE` | Der Build ist instabil |
-| `FAILED` | Die Stage ist fehlgeschlagen |
-| `ABORTED` | Der Build wurde abgebrochen |
-| `SKIPPED` | Die Stage wurde übersprungen (Declarative `when`) |
+| <img src="docs/images/badges/waiting.png" alt="WAITING" height="22"> | Der Job steht in der Build-Queue, ein `node`-Block wartet auf einen Executor oder ein `lock`-Step wartet auf eine gesperrte Ressource |
+| <img src="docs/images/badges/running.png" alt="RUNNING" height="22"> | Die Stage läuft |
+| <img src="docs/images/badges/paused.png" alt="PAUSED" height="22"> | Die Stage wartet auf eine Eingabe (`input`-Step) |
+| <img src="docs/images/badges/success.png" alt="SUCCESS" height="22"> | Der Build ist erfolgreich abgeschlossen |
+| <img src="docs/images/badges/unstable.png" alt="UNSTABLE" height="22"> | Der Build ist instabil |
+| <img src="docs/images/badges/failed.png" alt="FAILED" height="22"> | Die Stage ist fehlgeschlagen |
+| <img src="docs/images/badges/aborted.png" alt="ABORTED" height="22"> | Der Build wurde abgebrochen |
+| <img src="docs/images/badges/skipped.png" alt="SKIPPED" height="22"> | Die Stage wurde übersprungen (Declarative `when`) |
 
 Welche Stage angezeigt wird, hängt vom Zustand des Builds ab:
 
 - **Wartend:** `WAITING`, auch wenn der Build schon läuft und nur ein `node`-Block auf einen
   Agent wartet. Der Tooltip nennt die Wartezeit.
 - **Laufend:** die aktuelle, innerste Stage. Bei verschachtelten Stages also `run-build` statt
-  `Build`. Laufen Stages parallel, stehen alle untereinander.
+  `Build`. Laufen Stages parallel, stehen sie gemeinsam hinter einem Badge.
 - **Abgeschlossen:** die fehlgeschlagene Stage, sonst die zuletzt ausgeführte.
 
 ## Mini-Pipeline
 
 Unter dem Status zeichnet die Spalte den Verlauf des Builds, ähnlich wie das Plugin Pipeline Graph
-View, nur kleiner. Im Bild oben steht CR-4 in `prepare-test`; die beiden Sub-Stages von „Build“
-sind grün, die Klammer „Test“ ist blau, weil die Stage noch läuft.
+View, nur kleiner. Im Bild oben läuft `master` gerade in `run-test`: die Sub-Stages von „Build“
+sind grün, die Klammer „Test“ ist blau, weil die Stage noch läuft. CR-2 wartet in `run-test` auf
+den Lock (violett), CR-3 und CR-4 warten auf einen Executor. Bei CR-1 und CR-5 ist der Build
+fertig; die Stage „Deploy“ läuft nur auf `master` und ist bei den Pull-Requests als übersprungen
+markiert.
 
 - Jede bisher durchlaufene Stage ist ein farbiger Punkt mit ihrem Namen, die Punkte sind durch
   Linien verbunden. Die Farbe entspricht dem Zustand der Stage.
@@ -173,6 +176,13 @@ Das Profil `dev` packt den Mock-SCM in den Plugin-Classpath. Ein Release darf de
 ## Release Notes
 
 Die fertigen Plugin-Dateien liegen unter `release/<version>/`, jeweils mit SHA-256-Prüfsumme.
+
+### 1.2.1 (03.12.2026)
+
+- Spalte **Aktuelle Builds**: Zwischen Startzeit, Laufzeit und Build-Nummer fehlten die
+  Leerzeichen („19:37:44(seit 41 Sekunden) ·#23“). Die Abstände stimmen jetzt.
+- README: neuer Screenshot, die Badges in der Tabelle zur Spalte *Pipeline-Status* erscheinen in
+  den Farben aus Jenkins.
 
 ### 1.2.0 (03.12.2026)
 

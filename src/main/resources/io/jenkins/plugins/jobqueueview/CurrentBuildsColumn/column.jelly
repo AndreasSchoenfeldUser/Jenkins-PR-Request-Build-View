@@ -21,8 +21,10 @@
                   <j:set var="startedAt" value="${startedAtFull}"/>
                 </j:otherwise>
               </j:choose>
+              <!-- spacing comes from CSS (gap): Jelly trims the blanks around expressions -->
               <span class="jqv-builds__start" tooltip="${startedAtFull}">${startedAt}</span>
-              <span class="jqv-muted"> ${%runningFor(running.getRunningFor(build))} · </span>
+              <span class="jqv-muted">${%runningFor(running.getRunningFor(build))}</span>
+              <span class="jqv-muted">·</span>
               <a href="${jobBaseUrl}${job.shortUrl}${build.number}/" class="jenkins-table__link model-link inside">${build.displayName}</a>
             </div>
           </j:forEach>

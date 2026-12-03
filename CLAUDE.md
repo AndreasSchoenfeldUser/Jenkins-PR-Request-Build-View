@@ -164,6 +164,10 @@ Declarative, `input`, Mock-SCM), bleiben im Scope `test`.
 - Rekursion in Jelly nur per `<st:include it="..." page="..."/>`. Eine Tag-Datei
   (`/lib/...`), die sich selbst aufruft, kompiliert Stapler endlos (StackOverflowError).
 - `empty` ist in JEXL ein Schlüsselwort: nicht `${x.empty}`, sondern `${x.isEmpty()}`.
+- Jelly verschluckt Leerzeichen am Rand von Text mit Ausdrücken (`<span> ${x} · </span>`). Abstände
+  zwischen Elementen deshalb per CSS (`display: flex; gap`), nicht per Leerzeichen.
+- README-Bilder: `docs/images/job-queue-view.png` (Tabelle, doppelte Pixeldichte) und
+  `docs/images/badges/*.png` (Badges, im Test-Jenkins mit dem Plugin-CSS gerendert).
 - Texte über `Messages.properties` bzw. `${%key}` in Jelly; Deutsch in `*_de.properties`.
   Die Zustands-Badges (`WAITING`, `RUNNING`, …) sind bewusst unübersetzte Codes, die
   Erklärung steht lokalisiert im Tooltip.
