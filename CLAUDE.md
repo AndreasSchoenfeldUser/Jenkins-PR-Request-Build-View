@@ -76,7 +76,8 @@ mvn clean verify -Dchangelist=     # Plugin-Version = <revision> aus dem POM
 
 Das `.hpi` kommt mit SHA-256-Prüfsumme nach `release/<version>/`. Danach `<revision>` im POM auf die
 nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026), `1.1.0` (27.11.2026, Branch-Auswahl), `1.2.0` (03.12.2026,
-Spalte „Aktuelle Builds“, Badge vor der Stage, `WAITING` nur einmal). Release Notes stehen in der
+Spalte „Aktuelle Builds“, Badge vor der Stage, `WAITING` nur einmal), `1.2.1` (03.12.2026, Abstände in
+„Aktuelle Builds“). Release Notes stehen in der
 README (Abschnitt „Release Notes“), dort bei jedem Release einen Eintrag ergänzen.
 
 ### Test-Jenkins (`mvn -Pdev hpi:run`)
