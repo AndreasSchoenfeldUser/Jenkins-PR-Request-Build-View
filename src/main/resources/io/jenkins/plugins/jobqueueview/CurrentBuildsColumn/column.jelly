@@ -1,0 +1,36 @@
+<?jelly escape-by-default='true'?>
+<!-- Running builds of the job, newest first: start time, running time and build link. -->
+<j:jelly xmlns:j="jelly:core" xmlns:i="jelly:fmt" xmlns:st="jelly:stapler">
+  <st:adjunct includes="io.jenkins.plugins.jobqueueview.PipelineStatusColumn.pipeline-status"/>
+  <j:set var="running" value="${it.getRunning(job)}"/>
+  <td data="${running.sortKey}">
+    <j:choose>
+      <j:when test="${running.none}">
+        <span class="jqv-muted">${%none}</span>
+      </j:when>
+      <j:otherwise>
+        <div class="jqv-builds">
+          <j:forEach var="build" items="${running.builds}">
+            <div class="jqv-builds__item">
+              <i:formatDate var="startedAtFull" value="${running.getStartDate(build)}" type="both" dateStyle="medium" timeStyle="medium"/>
+              <j:choose>
+                <j:when test="${running.isStartedToday(build)}">
+                  <i:formatDate var="startedAt" value="${running.getStartDate(build)}" type="time" timeStyle="medium"/>
+                </j:when>
+                <j:otherwise>
+                  <j:set var="startedAt" value="${startedAtFull}"/>
+                </j:otherwise>
+              </j:choose>
+              <span class="jqv-builds__start" tooltip="${startedAtFull}">${startedAt}</span>
+              <span class="jqv-muted"> ${%runningFor(running.getRunningFor(build))} · </span>
+              <a href="${jobBaseUrl}${job.shortUrl}${build.number}/" class="jenkins-table__link model-link inside">${build.displayName}</a>
+            </div>
+          </j:forEach>
+          <j:if test="${running.hiddenCount > 0}">
+            <div class="jqv-muted">${%more(running.hiddenCount)}</div>
+          </j:if>
+        </div>
+      </j:otherwise>
+    </j:choose>
+  </td>
+</j:jelly>

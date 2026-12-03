@@ -26,6 +26,9 @@ welche fertig sind.
   einblenden.
 - **Sortierung nach Build-Start:** Die Jobs stehen in der Reihenfolge, in der ihr letzter Build
   gestartet wurde, standardmäßig der neueste oben. Jobs ohne Build stehen immer am Ende.
+- **Aktuelle Builds:** Eine Spalte zeigt, wann die gerade laufenden Builds gestartet wurden und
+  wie lange sie schon laufen. Laufen mehrere Builds desselben Jobs gleichzeitig, stehen alle
+  untereinander.
 - **Pipeline-Status:** Eine eigene Spalte zeigt den Zustand des Builds und die betroffene Stage
   (siehe unten).
 - **Mini-Pipeline:** Unter dem Status stehen alle bisher durchlaufenen Stages als farbige Punkte.
@@ -71,13 +74,28 @@ sie vorher von Hand installiert werden.
 
 <img src="docs/images/configure.png" alt="Konfiguration des Views" width="600">
 
-Ein neuer View hat diese Spalten: Status, Wetter, Name, Start des letzten Builds,
+Ein neuer View hat diese Spalten: Status, Wetter, Name, Start des letzten Builds, Aktuelle Builds,
 Pipeline-Status, Dauer des letzten Builds und Build-Button.
+
+## Die Spalte „Aktuelle Builds“
+
+Die Spalte listet die Builds, die gerade laufen, der neueste oben. Pro Build steht dort die
+Startzeit, bei Builds von heute nur die Uhrzeit, sonst Datum und Uhrzeit. Dahinter folgen die
+Laufzeit und ein Link auf den Build (z. B. `#17`). Der Tooltip
+zeigt Datum und Uhrzeit vollständig. Es werden höchstens fünf Builds angezeigt, weitere als
+„+ n weitere“. Läuft kein Build, steht dort „–“. Ein Job, der nur in der Queue wartet, hat noch
+keinen Build; das zeigt die Spalte „Pipeline-Status“ mit `WAITING`.
+
+Anders als „Start des letzten Builds“ bleibt die Spalte leer, sobald der Build fertig ist.
 
 ## Die Spalte „Pipeline-Status“
 
-Die Spalte zeigt ein Zustands-Badge, den Namen der Stage und, bei laufenden Builds, deren
-Laufzeit. Der Tooltip erklärt den Zustand in der eingestellten Sprache.
+Die Spalte zeigt vorn ein Zustands-Badge, dahinter den Namen der Stage und, bei laufenden Builds,
+deren Laufzeit, z. B. `WAITING run-test`. Der Tooltip erklärt den Zustand in der eingestellten
+Sprache. Jeder Zustand erscheint nur einmal: Laufen zwei parallele Stages, steht `RUNNING` einmal
+mit beiden Namen dahinter. Steht der Job in der Queue und wartet zugleich eine Stage (z. B. ein
+`node`-Block innerhalb der Stage), zeigt die Zelle `WAITING` ebenfalls nur einmal; der Tooltip
+nennt dann den Grund aus der Queue.
 
 | Badge | Bedeutung |
 |---|---|
@@ -115,8 +133,8 @@ sind grün, die Klammer „Test“ ist blau, weil die Stage noch läuft.
 
 ## Spalten in anderen Views
 
-Die Spalten **Pipeline-Status (Queue / Stage)** und **Start des letzten Builds** lassen sich auch
-in normalen List Views hinzufügen (View konfigurieren → Spalte hinzufügen). Sie funktionieren dort
+Die Spalten **Pipeline-Status (Queue / Stage)**, **Start des letzten Builds** und
+**Aktuelle Builds (Startzeit)** lassen sich auch in normalen List Views hinzufügen (View konfigurieren → Spalte hinzufügen). Sie funktionieren dort
 mit jedem Pipeline-Job, nicht nur mit Pull-Requests.
 
 ## Bauen aus dem Quellcode
@@ -146,8 +164,8 @@ Mock-Repository mit dem Branch `master` und fünf Pull-Requests an, dazu die Mul
 `demo-multibranch` und den View „Job Queue“, der neben den Pull-Requests auch den Branch `master`
 zeigt. Die Builds haben die Stages „Build“ und „Test“ mit je zwei Sub-Stages, dazu die Stage
 „Deploy“, die nur auf `master` läuft; in der Mini-Pipeline der Pull-Requests erscheint sie als
-übersprungen. Weil der Built-In-Node nur zwei Executors hat und `run-test` eine gesperrte
-Ressource belegt, sieht man dort alle Zustände von `WAITING` bis `SUCCESS`.
+übersprungen. Weil der Built-In-Node nur zwei Executors hat und `run-test` innerhalb seiner
+`steps` eine gesperrte Ressource belegt (`lock`), sieht man dort alle Zustände von `WAITING` bis `SUCCESS`.
 
 Das Profil `dev` packt den Mock-SCM in den Plugin-Classpath. Ein Release darf deshalb nie mit
 `-Pdev` gebaut werden.

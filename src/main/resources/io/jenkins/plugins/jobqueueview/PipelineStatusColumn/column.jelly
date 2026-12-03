@@ -1,7 +1,8 @@
 <?jelly escape-by-default='true'?>
 <!--
-  WAITING if the job (or a node block of its running build) is in the build queue,
-  then the current stage(s) of a running pipeline, or the failed / last stage of a completed one.
+  One state badge per state, followed by the stages in that state: WAITING if the job (or a node
+  block of its running build) is in the build queue or a stage waits, then the current stage(s) of a
+  running pipeline, or the failed / last stage of a completed one. See JobStatus.entries().
   Below: mini pipeline graph of the stages executed so far.
 -->
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
@@ -10,18 +11,19 @@
   <td class="jqv-status">
     <j:if test="${status != null}">
       <div class="jqv-status__items">
-        <j:if test="${status.waiting}">
-          <span class="jqv-badge jqv-badge--waiting" tooltip="${status.waitingReason}">WAITING</span>
-        </j:if>
-        <j:forEach var="stage" items="${status.stages}">
-          <span class="jqv-stage ${status.building ? 'jqv-stage--current' : 'jqv-stage--last'}">
-            <j:if test="${stage.name != null}">
-              <span class="jqv-stage__name">${stage.name}</span>
-            </j:if>
-            <span class="jqv-badge jqv-badge--${stage.state.cssModifier}" tooltip="${stage.state.description}">${stage.state.label}</span>
-            <j:if test="${!empty(stage.durationString)}">
-              <span class="jqv-stage__time">${stage.durationString}</span>
-            </j:if>
+        <j:forEach var="entry" items="${status.entries}">
+          <span class="jqv-entry ${status.building ? 'jqv-entry--current' : 'jqv-entry--last'}">
+            <span class="jqv-badge jqv-badge--${entry.state.cssModifier}" tooltip="${entry.tooltip}">${entry.state.label}</span>
+            <j:forEach var="stage" items="${entry.stages}">
+              <span class="jqv-stage">
+                <j:if test="${stage.name != null}">
+                  <span class="jqv-stage__name">${stage.name}</span>
+                </j:if>
+                <j:if test="${!empty(stage.durationString)}">
+                  <span class="jqv-stage__time">${stage.durationString}</span>
+                </j:if>
+              </span>
+            </j:forEach>
           </span>
         </j:forEach>
         <j:if test="${!status.waiting and !status.hasBuilds}">

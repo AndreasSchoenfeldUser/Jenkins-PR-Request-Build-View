@@ -4,6 +4,12 @@
   align-items: center;
   gap: 0.4rem 0.9rem;
 }
+.jqv-entry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
 .jqv-stage {
   display: inline-flex;
   align-items: center;
@@ -13,13 +19,24 @@
 .jqv-stage__name {
   font-weight: 600;
 }
-.jqv-stage--last .jqv-stage__name {
+.jqv-entry--last .jqv-stage__name {
   font-weight: normal;
 }
 .jqv-stage__time,
 .jqv-muted {
   color: var(--text-color-secondary, #6d6b6b);
   font-size: 0.8rem;
+}
+.jqv-builds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.jqv-builds__item {
+  white-space: nowrap;
+}
+.jqv-builds__start {
+  font-variant-numeric: tabular-nums;
 }
 .jqv-badge {
   --jqv-badge-color: var(--text-color-secondary, #6d6b6b);

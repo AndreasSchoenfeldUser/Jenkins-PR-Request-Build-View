@@ -91,6 +91,7 @@ public class JobQueueView extends ListView {
                 new WeatherColumn(),
                 new JobColumn(),
                 new LastBuildStartColumn(),
+                new CurrentBuildsColumn(),
                 new PipelineStatusColumn(),
                 new LastDurationColumn(),
                 new BuildButtonColumn());

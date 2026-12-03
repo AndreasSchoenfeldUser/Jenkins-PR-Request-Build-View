@@ -24,14 +24,25 @@ Die Spalte „Pipeline-Status“ zeigt:
   auf `input`, `WAITING` = wartet auf Agent oder `lock`) und Laufzeit; bei parallelen Stages alle.
 - bei abgeschlossenen Pipelines die fehlgeschlagene Stage, sonst die zuletzt ausgeführte, mit
   `SUCCESS`, `FAILED`, `UNSTABLE`, `ABORTED` oder `SKIPPED`.
+- Darstellung: zuerst das Zustands-Badge, dahinter Stage-Name und Laufzeit. Pro Zustand nur ein
+  Badge, die Stages in diesem Zustand folgen dahinter (`JobStatus.entries()`). Ein Queue-Eintrag
+  zählt als `WAITING` vor allen Stages; wartet zugleich eine Stage (z. B. `node` in der Stage),
+  erscheint `WAITING` nur einmal, der Queue-Grund steht im Tooltip. Gleiche Stage-Namen in einem
+  Zustand erscheinen einmal.
 - darunter eine Mini-Pipeline (ähnlich Pipeline Graph View): alle bisher durchlaufenen Stages als
   farbige Punkte mit Namen, verbunden durch Linien. Parallele Zweige stehen übereinander,
   verschachtelte Stages (z. B. `Build` → `prepare-build`, `run-build`) bekommen den Namen der
   Eltern-Stage als farbige Klammer darunter. Tooltip: Name, Zustand, Dauer. Synthetische
   Declarative-Stages erscheinen nur, wenn sie fehlschlagen.
 
-Die Spalten `PipelineStatusColumn` und `LastBuildStartColumn` lassen sich auch in normalen
-List-Views hinzufügen.
+Die Spalte „Aktuelle Builds“ (`CurrentBuildsColumn`) listet alle gerade laufenden Builds eines Jobs
+(auch parallele Builds desselben Jobs), neuester zuerst, mit Startzeit (heute nur Uhrzeit, sonst
+Datum und Uhrzeit), Laufzeit und Build-Link; höchstens 5, der Rest als „+ n weitere“. Ohne
+laufenden Build steht dort „–“. Laufende Builds werden über `Run.getPreviousBuildInProgress()`
+gesucht, nicht über die ganze Build-Historie.
+
+Die Spalten `PipelineStatusColumn`, `LastBuildStartColumn` und `CurrentBuildsColumn` lassen sich
+auch in normalen List-Views hinzufügen.
 
 ## Build und Test
 
@@ -81,10 +92,11 @@ nächste Version setzen. Releases bisher: `1.0.0` (22.11.2026), `1.1.0` (27.11.2
   `demo-app` an (Branch `master` + 5 Pull-Requests), die Multibranch-Pipeline `demo-multibranch`
   (Jobs `master`, `CR-1` … `CR-5`) und richtet den View „Job Queue“ darauf ein. Jedes Jenkinsfile
   hat die Stages „Build“ (Sub-Stages `prepare-build`, `run-build`) und „Test“ (`prepare-test`,
-  `run-test`); jede Sub-Stage `sleep` 10–20 s zufällig. `run-test` hält den Lock `run-test`, läuft
-  also immer nur in einem Build; die anderen zeigen dort `WAITING`. Die Stage „Deploy“ läuft nur auf
+  `run-test`); jede Sub-Stage `sleep` 10–20 s zufällig. `run-test` nimmt den Lock `run-test`
+  innerhalb seiner `steps` (`lock('run-test') { … }`), läuft also immer nur in einem Build; die anderen zeigen dort `WAITING`. Die Stage „Deploy“ läuft nur auf
   `master` (`when { branch 'master' }`), in den PRs ist sie `SKIPPED`. Der View zeigt zusätzlich den
   Branch `master` (Muster `master`; das Skript setzt es bei jedem Start, wenn das Feld leer ist).
+  Fehlt dem View die Spalte „Aktuelle Builds“, fügt das Skript sie hinter „Letzter Start“ ein.
 - Der Mock-SCM hält seine Daten nur im Speicher. Das Skript legt das Repository bei jedem Start neu
   an und stößt eine Branch-Indizierung an; dadurch bauen alle Branches und PRs einmal.
 - Der Built-In-Node hat 2 Executors. Bauen alle PRs gleichzeitig, zeigen die wartenden `WAITING`.
@@ -101,6 +113,7 @@ src/main/java/io/jenkins/plugins/jobqueueview/
   MultibranchRenameListener.java            zieht die Konfiguration nach, wenn die Pipeline umbenannt wird
   PipelineStatusColumn.java                 Spalte WAITING / Stage + Zustand
   LastBuildStartColumn.java                 Spalte Start des letzten Builds (Sortierschlüssel)
+  CurrentBuildsColumn.java                  Spalte Startzeit der laufenden Builds
   JobStatus.java                            Anzeigemodell einer Zelle: Queue-Status + Stages + Graph
   StageGraph.java                           Anzeigemodell der Mini-Pipeline: Spalten → Lanes → Stages
   PipelineStageAnalyzer.java                liest Stages aus dem Flow-Graphen
@@ -198,6 +211,7 @@ Java-Default den gewünschten Default ergibt (`oldestFirst=false` = neuester zue
 ## Tests
 
 - `MultibranchJobsTest`: Wildcard-Muster der Branch-Auswahl (ohne Jenkins).
+- `JobStatusEntriesTest`: Gruppierung der Status-Zelle, `WAITING` nur einmal (ohne Jenkins).
 - `JobStatusTest`: Status-Spalte mit einfachen Pipeline-Jobs. `MultibranchViewTest`: View mit
   `WorkflowMultiBranchProject` und `MockSCMController` (`openChangeRequest`, `closeChangeRequest`, `cloneBranch`, `createTag`);
   dauert wegen echter Indizierung rund 2 Minuten. `StageGraphTest`: Mini-Pipeline (verschachtelt,

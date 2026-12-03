@@ -6,7 +6,11 @@ import hudson.Util;
 import hudson.model.Job;
 import hudson.model.Queue;
 import hudson.model.Run;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import jenkins.model.Jenkins;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -22,6 +26,8 @@ import org.kohsuke.accmod.restrictions.NoExternalUse;
  *   <li>{@link #getStages()}: for a running pipeline the current stage(s) with state, for a
  *       completed pipeline the failed or last executed stage, for other job types a single entry
  *       without name that carries the build state.
+ *   <li>{@link #getEntries()}: what the cell shows, one state badge per state followed by its
+ *       stages. A queue entry and a stage waiting for an agent show {@code WAITING} once.
  *   <li>{@link #getGraph()}: the mini pipeline graph of the last build, empty for other job types.
  * </ul>
  */
@@ -41,6 +47,9 @@ public final class JobStatus {
     private final List<StageInfo> stages;
 
     @NonNull
+    private final List<Entry> entries;
+
+    @NonNull
     private final StageGraph graph;
 
     private JobStatus(
@@ -55,6 +64,7 @@ public final class JobStatus {
         this.building = building;
         this.hasBuilds = hasBuilds;
         this.stages = stages;
+        this.entries = entries(waiting, waitingReason, stages);
         this.graph = graph;
     }
 
@@ -103,6 +113,76 @@ public final class JobStatus {
     }
 
     /**
+     * Groups the stages by state, in the order the states first appear: every state badge is shown
+     * once, followed by the stages in that state. A queue entry counts as {@code WAITING} before all
+     * stages, so a job in the queue whose stage also waits (a {@code node} block inside the stage)
+     * shows {@code WAITING} only once; the queue reason becomes the tooltip. A stage name appearing
+     * twice in one state (e.g. two branches of one stage waiting) is listed once.
+     */
+    @NonNull
+    static List<Entry> entries(boolean queued, @CheckForNull String queueReason, @NonNull List<StageInfo> stages) {
+        Map<StageState, List<StageInfo>> byState = new LinkedHashMap<>();
+        if (queued) {
+            byState.put(StageState.WAITING, new ArrayList<>());
+        }
+        for (StageInfo stage : stages) {
+            List<StageInfo> group = byState.computeIfAbsent(stage.getState(), k -> new ArrayList<>());
+            boolean duplicate = group.stream().anyMatch(s -> Objects.equals(s.getName(), stage.getName()));
+            if (!duplicate) {
+                group.add(stage);
+            }
+        }
+        List<Entry> result = new ArrayList<>();
+        byState.forEach((state, group) -> {
+            String tooltip =
+                    queued && state == StageState.WAITING && queueReason != null ? queueReason : state.getDescription();
+            result.add(new Entry(state, tooltip, group));
+        });
+        return result;
+    }
+
+    /** One state badge of the cell and the stages in that state (possibly none, e.g. a queued job). */
+    @Restricted(NoExternalUse.class)
+    public static final class Entry {
+
+        @NonNull
+        private final StageState state;
+
+        @NonNull
+        private final String tooltip;
+
+        @NonNull
+        private final List<StageInfo> stages;
+
+        Entry(@NonNull StageState state, @NonNull String tooltip, @NonNull List<StageInfo> stages) {
+            this.state = state;
+            this.tooltip = tooltip;
+            this.stages = List.copyOf(stages);
+        }
+
+        @NonNull
+        public StageState getState() {
+            return state;
+        }
+
+        @NonNull
+        public String getTooltip() {
+            return tooltip;
+        }
+
+        /** Stages in this state; a stage without name only carries a duration. */
+        @NonNull
+        public List<StageInfo> getStages() {
+            return stages;
+        }
+
+        @Override
+        public String toString() {
+            return state + " " + stages;
+        }
+    }
+
+    /**
      * The queue item of the job itself, or of a sub task belonging to it (the placeholder task of a
      * pipeline {@code node} block that waits for an executor).
      */
@@ -140,6 +220,12 @@ public final class JobStatus {
     @NonNull
     public List<StageInfo> getStages() {
         return stages;
+    }
+
+    /** What the cell shows: one badge per state, followed by the stages in that state. */
+    @NonNull
+    public List<Entry> getEntries() {
+        return entries;
     }
 
     /** Mini pipeline graph of the last build: the stages executed so far with their state. */

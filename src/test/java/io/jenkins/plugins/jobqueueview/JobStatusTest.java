@@ -5,13 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.model.ListView;
 import hudson.model.Queue;
 import hudson.model.Result;
+import hudson.model.Run;
 import hudson.model.TopLevelItem;
+import hudson.views.JobColumn;
 import hudson.views.ListViewColumn;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.htmlunit.html.DomNode;
+import org.htmlunit.html.HtmlPage;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
@@ -81,6 +86,13 @@ class JobStatusTest {
         assertTrue(status.isWaiting(), "node block in the queue counts as waiting");
         assertTrue(status.isBuilding());
         assertStage(status.getStages(), "Build", StageState.WAITING);
+        assertEquals(1, status.getEntries().size(), "queue entry and waiting stage show WAITING once");
+        assertEquals(StageState.WAITING, status.getEntries().get(0).getState());
+        assertEquals(status.getWaitingReason(), status.getEntries().get(0).getTooltip());
+
+        String cell = statusCellText(p);
+        assertEquals(1, occurrences(cell, "WAITING"), cell);
+        assertTrue(cell.indexOf("WAITING") < cell.indexOf("Build"), "badge before the stage name: " + cell);
 
         b.doStop();
         j.assertBuildStatus(Result.ABORTED, j.waitForCompletion(b));
@@ -100,6 +112,39 @@ class JobStatusTest {
 
         b.doStop();
         j.waitForCompletion(b);
+    }
+
+    @Test
+    void lockInsideStepsIsWaitingOnce() throws Exception {
+        String script = "pipeline {\n agent none\n stages {"
+                + "\n stage('Test') {\n stages {"
+                + "\n stage('prepare-test') { steps { echo 'p' } }"
+                + "\n stage('run-test') {\n steps {\n lock('run-test') {\n sleep 60\n }\n }\n }"
+                + "\n }\n }\n }\n }";
+        WorkflowJob holder = pipeline("steps-lock-holder", script);
+        WorkflowJob waiter = pipeline("steps-lock-waiter", script);
+        WorkflowRun a = holder.scheduleBuild2(0).waitForStart();
+        j.waitForMessage("Sleeping for", a);
+
+        WorkflowRun b = waiter.scheduleBuild2(0).waitForStart();
+        try {
+            waitUntil(() -> JobStatus.of(waiter).getStages().stream()
+                    .anyMatch(s -> "run-test".equals(s.getName()) && s.getState() == StageState.WAITING));
+            JobStatus status = JobStatus.of(waiter);
+            assertFalse(status.isWaiting(), "a lock is not a queue item");
+            assertEquals(1, status.getEntries().size(), status.getEntries().toString());
+
+            String cell = statusCellText(waiter);
+            assertEquals(1, occurrences(cell, "WAITING"), cell);
+            assertTrue(cell.indexOf("WAITING") < cell.indexOf("run-test"), "badge before the stage name: " + cell);
+            assertTrue(statusCellText(holder).indexOf("RUNNING")
+                    < statusCellText(holder).indexOf("run-test"));
+        } finally {
+            b.doStop();
+            j.waitForCompletion(b);
+            a.doStop();
+            j.waitForCompletion(a);
+        }
     }
 
     // ---------------------------------------------------------------- running builds
@@ -249,6 +294,47 @@ class JobStatusTest {
                 view.getColumns().stream().map(ListViewColumn::getClass).collect(Collectors.toList());
         assertTrue(columns.contains(PipelineStatusColumn.class));
         assertTrue(columns.contains(LastBuildStartColumn.class));
+        assertTrue(columns.contains(CurrentBuildsColumn.class));
+    }
+
+    // ---------------------------------------------------------------- current builds column
+
+    @Test
+    void currentBuildsListsRunningBuildsNewestFirst() throws Exception {
+        WorkflowJob p = pipeline("concurrent", "if (env.BUILD_NUMBER != '2') { sleep 60 }");
+        CurrentBuildsColumn column = new CurrentBuildsColumn();
+        assertTrue(column.getRunning(p).isNone(), "no builds yet");
+
+        WorkflowRun b1 = p.scheduleBuild2(0).waitForStart();
+        j.waitForMessage("Sleeping for", b1);
+        j.buildAndAssertSuccess(p); // #2 finishes right away
+        WorkflowRun b3 = p.scheduleBuild2(0).waitForStart();
+        j.waitForMessage("Sleeping for", b3);
+        try {
+            CurrentBuildsColumn.Running running = column.getRunning(p);
+            assertEquals(List.of(3, 1), numbers(running.getBuilds()), "completed #2 is skipped");
+            assertEquals(0, running.getHiddenCount());
+            assertEquals(b3.getStartTimeInMillis(), running.getSortKey());
+            assertTrue(running.isStartedToday(b3));
+
+            ListView view = new ListView("current");
+            j.jenkins.addView(view);
+            view.add(p);
+            view.getColumns().replaceBy(List.of(new JobColumn(), new CurrentBuildsColumn()));
+            try (JenkinsRule.WebClient wc = j.createWebClient()) {
+                wc.getOptions().setJavaScriptEnabled(false);
+                String text = wc.goTo(view.getUrl()).asNormalizedText();
+                assertTrue(text.contains("#3") && text.contains("#1"), text);
+                assertFalse(text.contains("#2"), text);
+            }
+        } finally {
+            b1.doStop();
+            b3.doStop();
+            j.waitForCompletion(b1);
+            j.waitForCompletion(b3);
+        }
+        assertTrue(column.getRunning(p).isNone(), "all builds finished");
+        assertTrue(column.getRunning(null).isNone());
     }
 
     // ---------------------------------------------------------------- helpers
@@ -263,6 +349,33 @@ class JobStatusTest {
         JobQueueView view = new JobQueueView(name);
         j.jenkins.addView(view);
         return view;
+    }
+
+    /** Text of the "Pipeline status" cell of the job, rendered in a plain list view. */
+    private String statusCellText(WorkflowJob job) throws Exception {
+        String viewName = "status-" + job.getName();
+        ListView view = (ListView) j.jenkins.getView(viewName);
+        if (view == null) {
+            view = new ListView(viewName);
+            j.jenkins.addView(view);
+            view.add(job);
+            view.getColumns().replaceBy(List.of(new PipelineStatusColumn()));
+        }
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            wc.getOptions().setJavaScriptEnabled(false);
+            HtmlPage page = wc.goTo(view.getUrl());
+            DomNode cell = page.querySelector("td.jqv-status .jqv-status__items");
+            assertNotNull(cell, page.asXml());
+            return cell.asNormalizedText();
+        }
+    }
+
+    private static int occurrences(String text, String word) {
+        return text.split(word, -1).length - 1;
+    }
+
+    private static List<Integer> numbers(List<Run<?, ?>> builds) {
+        return builds.stream().map(Run::getNumber).collect(Collectors.toList());
     }
 
     private static List<String> names(List<TopLevelItem> items) {

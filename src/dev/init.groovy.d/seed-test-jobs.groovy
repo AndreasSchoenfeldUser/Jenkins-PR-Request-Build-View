@@ -10,12 +10,15 @@
  * The stage "Deploy" runs on master only (Declarative "when"), the pull requests show it as SKIPPED.
  * The view "Job Queue" is configured to mirror the pull request jobs of that project plus the
  * branch master (branch pattern "master"; set again on every start if the field is empty).
+ * The column "Current Builds" is added after "Last Build Start" if the view does not have it.
  *
  * The mock SCM keeps its data in memory only. On every start the repository is recreated and the
  * project re-indexed, which builds all branches and pull requests once.
  * The mock SCM is only on the classpath with the Maven profile "dev"; without it the script does nothing.
  */
+import io.jenkins.plugins.jobqueueview.CurrentBuildsColumn
 import io.jenkins.plugins.jobqueueview.JobQueueView
+import io.jenkins.plugins.jobqueueview.LastBuildStartColumn
 import jenkins.branch.BranchSource
 import jenkins.model.Jenkins
 import jenkins.scm.api.mixin.ChangeRequestCheckoutStrategy
@@ -40,7 +43,7 @@ try {
 }
 
 // Stages "Build" (prepare-build, run-build) and "Test" (prepare-test, run-test).
-// Every sub-stage sleeps a random 10 to 20 seconds. "run-test" holds the lock "run-test",
+// Every sub-stage sleeps a random 10 to 20 seconds. "run-test" takes the lock "run-test" inside its steps,
 // so only one build at a time runs it; the others show WAITING in that stage.
 // "Deploy" runs on master only; the pull requests skip it (SKIPPED in the mini pipeline).
 def jenkinsfile = '''\
@@ -75,11 +78,10 @@ pipeline {
                     }
                 }
                 stage('run-test') {
-                    options {
-                        lock('run-test')
-                    }
                     steps {
-                        randomSleep('run-test')
+                        lock('run-test') {
+                            randomSleep('run-test')
+                        }
                     }
                 }
             }
@@ -144,4 +146,12 @@ if (view instanceof JobQueueView && (view.multibranchProject == null || view.bra
     }
     jenkins.save()
     println "[seed] view \"${VIEW}\" shows the pull requests of ${view.multibranchProject} and the branches \"${view.branchIncludes}\""
+}
+if (view instanceof JobQueueView && !view.columns.any { it instanceof CurrentBuildsColumn }) {
+    def columns = new ArrayList(view.columns)
+    int at = columns.findIndexOf { it instanceof LastBuildStartColumn }
+    columns.add(at < 0 ? columns.size() : at + 1, new CurrentBuildsColumn())
+    view.columns.replaceBy(columns)
+    jenkins.save()
+    println "[seed] view \"${VIEW}\": added column \"Current Builds\""
 }
